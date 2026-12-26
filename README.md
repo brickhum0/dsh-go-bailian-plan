@@ -1,0 +1,167 @@
+# local-bailian-plan
+
+阿里云百炼个人版 Token Plan 用量状态条，给 **dsh-go 手机 App 原生界面** 使用。
+
+GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · 欢迎 fork、拉分支、提 PR（MIT）。
+
+[简体中文](README.md) · [English](README.en.md)
+
+## 显示效果
+
+折叠态是输入框上方的一行胶囊：
+
+```text
+百炼 ⠀5.0% ⠀1,000.88/20,000
+```
+
+> `⠀` 是不可见的 U+2800 空位字符。App 会把连续空白压成一个空格，所以这里用「普通空格 + U+2800」表现两个空位。折叠态不显示「已用」和「Credits」；App 的 24 字上限会截断尾部，点击弹层可看完整值。
+
+点击状态条后通过底部 sheet 只显示两块大数字：
+
+```text
+已用 Credits    1,000.88
+总 Credits      20,000
+```
+
+交互与 App 内置活动条（ActivityStrip → TrajectorySheet）一致：一行胶囊 → 点开底部弹层 → 下拉或点空白收起。
+
+## 功能
+
+- 用阿里云 RAM AccessKey 以 ACS3-HMAC-SHA256 签名申请短期令牌，再查询个人版 Token Plan 用量。
+- 折叠态显示 `百炼 百分比 已用值/总值`，展开态只显示已用 Credits 与总 Credits。
+- 5 分钟共享定时器刷新；`turn.completed` 时立即刷新并使旧缓存失效。
+- 同一 epoch 内并发请求合并；弹层可复用状态条 60 秒内的同回合缓存。
+- 网络失败、响应体卡住、响应超限、重定向、旧请求迟到都有边界处理。
+- 没有任何第三方 npm 运行时依赖，只用 Node.js 内置模块。
+
+## 安装
+
+在插件目录执行（手机本机引擎使用 `web` profile）：
+
+```sh
+cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+dsh plugin --profile web add "$PWD"
+```
+
+其他用户可以直接从 GitHub 安装：
+
+```sh
+dsh plugin --profile web add github:brickhum0/dsh-go-bailian-plan
+```
+
+也可以先 `git clone` 仓库，再使用上面的本地路径安装。包名保留 `local-bailian-plan` 以兼容当前本地安装；GitHub 仓库名为 `dsh-go-bailian-plan`。
+
+修改 `lib/` 后需要在 App 的「引擎」页重启引擎；清单和文档改动会自动热重读。卸载：
+
+```sh
+dsh plugin --profile web remove local-bailian-plan
+```
+
+## 凭据与权限
+
+**本插件目录、测试和 CI 不包含任何真实 AccessKey。** 运行时从 DSH 凭据库读取以下引用（服务缺席时才回退同名环境变量）：
+
+```text
+ALIBABA_CLOUD_ACCESS_KEY_ID
+ALIBABA_CLOUD_ACCESS_KEY_SECRET
+# 仅 STS 临时凭据需要
+ALIBABA_CLOUD_SECURITY_TOKEN
+```
+
+真实值只应放在 `$DSH_HOME/.credentials.yaml` 的 `refs:` 段；插件安装目录之外的文件不会被上传到仓库。测试和示例只用 `TEST-AK`、`TEST-SK`、`<your-...>` 这类占位符。配置格式、RAM 权限和轮换建议见 [docs/CREDENTIALS.md](docs/CREDENTIALS.md)。
+
+建议使用专用 RAM 用户，并按[百炼 Token Plan 权限与用量文档](https://help.aliyun.com/zh/model-studio/token-plan-permissions-and-usage)授予 `AliyunTokenPlanReadOnlyAccess`、`AliyunBSSReadOnlyAccess`、百炼控制台的「订阅套餐」只读权限，以及允许 `modelstudio:GenerateCLIAccessToken` 的自定义策略；缺最后一条会在申请临时令牌时得到 403。最小策略 JSON、控制台步骤和报错排查见 [阿里云 AccessKey 配置指南](docs/reference/阿里云AccessKey配置指南.md)（该文原文以 dsh-cost-meter 界面为例，RAM 权限部分同样适用于本插件）。这里的 AccessKey 是阿里云 RAM AccessKey，不是百炼模型的 `sk-sp-...` API Key。
+
+## 刷新与缓存
+
+- **共享定时器**：所有已订阅的状态条/弹层共用一个 5 分钟定时器。
+- **回合结束**：只处理 `backend=dsh` 的 `turn.completed`；epoch 递增，旧缓存不再作为新鲜值复用，并通知当前会话 feed 刷新。
+- **并发**：同一 epoch 的并发读取共享一次 `inflight`；旧 epoch 的结果不会显示。
+- **弹层**：`initialForce: false`，可复用同一 epoch 内 60 秒缓存；状态条首帧强制取新值。
+- **失败降级**：定时刷新失败且已有旧值时保留旧值并标黄；卸载时中止在途请求、清理定时器。
+
+内部时序、状态字段和错误码见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 目录结构
+
+```text
+local-bailian-plan/
+├── .github/workflows/test.yml   # CI：npm test
+├── .gitattributes
+├── .gitignore
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE                      # MIT
+├── README.md
+├── README.en.md
+├── SECURITY.md                  # 凭据、漏洞报告、发布前检查
+├── THIRD_PARTY_NOTICES.md       # 参考项目归属与 MIT 文本
+├── cordis.patch.yml             # dsh plugin 安装补丁
+├── package.json
+├── lib/
+│   ├── bailian.js               # 签名、取数、解析、限时/限长读取
+│   ├── index.js                 # 原生插件注册、缓存/定时器/回合/并发控制
+│   └── view.js                  # 状态条/弹层文案与显示规则
+├── scripts/
+│   └── smoke.mjs                # 正常/边界/错误/并发测试
+└── docs/
+    ├── ARCHITECTURE.md
+    ├── CREDENTIALS.md
+    ├── TESTING.md
+    └── reference/
+        └── 阿里云AccessKey配置指南.md
+```
+
+## 开发与测试
+
+```sh
+cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+npm test
+node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
+```
+
+`npm test` 完全离线，使用 mock fetch 覆盖签名请求、超时（包括响应体卡住）、重定向、大小限制、5 分钟定时器、并发首帧、缓存、回合结束刷新、错误提示和幂等停止。如果本机有 dsh-go 插件测试宿主，还会运行测试宿主集成段；否则只跑纯离线部分。用例矩阵和风险说明见 [docs/TESTING.md](docs/TESTING.md)。
+
+GitHub Actions 会在 Node 24 下运行 `npm test`。
+
+## 安全
+
+- 只访问两个固定 HTTPS 主机：`modelstudio.cn-beijing.aliyuncs.com` 与 `bailian-cs.console.aliyun.com`。
+- 请求不跟随重定向；响应体有字节上限并以流式读取；超时覆盖响应头与响应体。
+- 不把 AccessKey、临时令牌、原始上游错误体写入日志、缓存或视图数据。
+- 只使用 Node.js 内置模块，没有第三方 npm 运行时依赖。
+- 上传/发布前请排除 `$DSH_HOME/.credentials.yaml`、`.env`、会话日志、诊断包和聊天导出；其中任何一个都可能带出曾粘贴过的密钥。
+
+详细安全策略见 [SECURITY.md](SECURITY.md)。
+
+## 已知限制
+
+- 个人版 usage 走百炼控制台的内部网关接口，不是公开稳定 OpenAPI；上游调整后需要更新 `lib/bailian.js` 顶部常量。
+- 只支持阿里云中国站个人版（Solo）Token Plan；团队版另有席位接口。
+- 额度是账号级总量，包含其它客户端/机器的使用。
+- App 的 24 字上限可能截断折叠态尾部；当前 `1,000.88/20,000` 为 25 字。弹层始终完整。若想折叠态也完整显示，可去掉折叠态的千分位逗号（会变成 23 字），但这会改变当前显示格式。
+- 回合生成期间 App 会用内置活动条占用输入框上方位置，插件状态条在回合结束后恢复。
+- 如果同时启用其它插件的 `composer.strip`，App 会让它们轮流显示；可在对应插件的原生界面开关里关闭其它状态条。
+- 旧 App 若没有 `onEvent` 或 `presentation: "sheet"`，会自动降级为无回合监听/推页面板，不会导致整个插件加载失败。
+
+## 许可证与致谢
+
+本项目使用 [MIT License](LICENSE)。
+
+阿里云 AccessKey 申请临时令牌与个人版 usage 流程参考了 [dsh-cost-meter](https://github.com/Han-1413141/dsh-cost-meter)（MIT）；归属和其许可证文本见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。dsh-go 宿主项目见 [ccch1mneyyy/dsh-go](https://github.com/ccch1mneyyy/dsh-go)。
+
+本项目是社区插件，与阿里云/百炼、dsh-go 官方没有隶属或背书关系。
+
+## 参与贡献
+
+GitHub 仓库已公开：<https://github.com/brickhum0/dsh-go-bailian-plan>。欢迎从 `main` 拉分支、提交 issue 和 PR；提交前请看 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md)。
+
+## 发布前检查
+
+当前包以本地 dsh-go 插件方式使用，`package.json` 保留 `private: true` 和 `local-` 前缀（GitHub 仓库和 `repository` / `homepage` 已设置）。如果要发布到 npm：
+
+1. 选择一个唯一的包名（避免与其他 `local-*` 包冲突）；
+2. 移除 `private`；
+3. 更新 `CHANGELOG.md` 和版本；
+4. 运行 `npm test`、官方检查器；
+5. 再按 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md) 检查是否包含真实凭据或聊天记录。

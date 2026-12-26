@@ -1,0 +1,20 @@
+node_modules/
+.DS_Store
+*.log
+*.cpuprofile
+coverage/
+.tmp/
+
+# 永远不要提交真实凭据；这些文件不属于插件发布内容
+.credentials.yaml
+.credentials.yml
+.env
+.env.*
+*.pem
+*.key
+
+# 运行产物
+*.state.json
+*.balances.json
+*.ledger.json
+*.spend.log
