@@ -8,6 +8,8 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · Contributions, bra
 
 ## Preview
 
+![Bailian Token Plan expanded sheet and collapsed strip](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
+
 Collapsed, one line above the composer:
 
 ```text
@@ -114,8 +116,10 @@ dsh-go-bailian-plan/
     ├── ARCHITECTURE.md
     ├── CREDENTIALS.md
     ├── TESTING.md
-    └── reference/
-        └── 阿里云AccessKey配置指南.md
+    ├── reference/
+    │   └── 阿里云AccessKey配置指南.md
+    └── screenshots/
+        └── usage.jpg
 ```
 
 ## Development and tests

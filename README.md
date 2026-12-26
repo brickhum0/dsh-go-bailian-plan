@@ -8,6 +8,8 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · 欢迎 fork、拉�
 
 ## 显示效果
 
+![百炼 Token Plan 展开态和折叠态](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
+
 折叠态是输入框上方的一行胶囊：
 
 ```text
@@ -114,8 +116,10 @@ dsh-go-bailian-plan/
     ├── ARCHITECTURE.md
     ├── CREDENTIALS.md
     ├── TESTING.md
-    └── reference/
-        └── 阿里云AccessKey配置指南.md
+    ├── reference/
+    │   └── 阿里云AccessKey配置指南.md
+    └── screenshots/
+        └── usage.jpg
 ```
 
 ## 开发与测试
