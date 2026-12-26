@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 - 2026-12-27
+
+- 公开 npm 包名和 GitHub 仓库统一为 `dsh-go-bailian-plan`；移除 `private`，设置公开发布配置。
+- 补充 npm 发布命令和插件市场申请说明。
+- 收录的 AccessKey 配置指南同步更新包名和权限说明。
+
 ## 0.3.2 - 2026-12-27
 
 - 收录 `docs/reference/阿里云AccessKey配置指南.md` 作为 RAM 权限和排错参考资料。

@@ -1,6 +1,6 @@
 # 阿里云 AccessKey（AK/SK）配置指南
 
-> **收录说明**：本文原文以 dsh-cost-meter 的「设置 → 费用 → 额度 → 千问 Qwen Token Plan」界面为例编写，随 `local-bailian-plan` 作为 RAM 权限与排错参考资料收录。\
+> **收录说明**：本文原文以 dsh-cost-meter 的「设置 → 费用 → 额度 → 千问 Qwen Token Plan」界面为例编写，随 `dsh-go-bailian-plan` 作为 RAM 权限与排错参考资料收录。\
 > 本插件没有 dsh-cost-meter 的那个设置页面：它只从 `$DSH_HOME/.credentials.yaml` 的 `refs` 段（或同名环境变量）读取 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`，状态条会自动查询。\
 > 下文的 RAM 权限配置（尤其是 `modelstudio:GenerateCLIAccessToken` 自定义策略）和排错表同样适用于本插件；涉及 dsh-cost-meter 界面操作的部分请以本插件 README 和 `docs/CREDENTIALS.md` 为准。
 
@@ -145,7 +145,7 @@ HTTP 403
 
 ## 5. 步骤三：在 dsh-cost-meter 中填写凭据
 
-> **本插件读者请跳过本节界面操作**：`local-bailian-plan` 没有 dsh-cost-meter 的「设置 → 费用 → 额度」页面。请在 `$DSH_HOME/.credentials.yaml` 的 `refs:` 段配置 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（或使用同名环境变量），详见本插件 `docs/CREDENTIALS.md`。本节保留原文是为了说明凭据的保存位置和 Security Token 规则。
+> **本插件读者请跳过本节界面操作**：`dsh-go-bailian-plan` 没有 dsh-cost-meter 的「设置 → 费用 → 额度」页面。请在 `$DSH_HOME/.credentials.yaml` 的 `refs:` 段配置 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（或使用同名环境变量），详见本插件 `docs/CREDENTIALS.md`。本节保留原文是为了说明凭据的保存位置和 Security Token 规则。
 
 
 1. 打开 DSH Desktop → **设置 → 费用 → 额度** → 展开 **千问 Qwen Token Plan** 卡片，打开启用开关。
@@ -167,7 +167,7 @@ HTTP 403
 
 ## 6. 步骤四：验证
 
-> **本插件读者请改看状态条**：`local-bailian-plan` 会在聊天输入框上方显示 `百炼 百分比 已用值/总值`；点击可打开底部弹层。本节的面板截图说明属于 dsh-cost-meter，仅用于展示同一条查询链路的预期结果。
+> **本插件读者请改看状态条**：`dsh-go-bailian-plan` 会在聊天输入框上方显示 `百炼 百分比 已用值/总值`；点击可打开底部弹层。本节的面板截图说明属于 dsh-cost-meter，仅用于展示同一条查询链路的预期结果。
 
 
 ### 6.1 插件面板验证（主验证方式）
@@ -221,7 +221,7 @@ bl usage token-plan --output json --quiet
 
 ## 7. 常见报错排查
 
-> **提示文案差异**：下表中的「面板」提示原文来自 dsh-cost-meter；`local-bailian-plan` 会把底层错误映射为 `missing/auth/permission/network/redirect/invalid/aborted` 并显示在状态条上，详见本插件 `docs/ARCHITECTURE.md`。原因和处理方式相同。
+> **提示文案差异**：下表中的「面板」提示原文来自 dsh-cost-meter；`dsh-go-bailian-plan` 会把底层错误映射为 `missing/auth/permission/network/redirect/invalid/aborted` 并显示在状态条上，详见本插件 `docs/ARCHITECTURE.md`。原因和处理方式相同。
 
 
 > 改完权限后直接点卡片「刷新」重试即可，不需要重填 AK/SK。若刚刚授权，先等 1–2 分钟。

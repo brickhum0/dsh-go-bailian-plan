@@ -1,19 +1,19 @@
 # 参与贡献
 
-感谢愿意改进 `local-bailian-plan`。
+感谢愿意改进 `dsh-go-bailian-plan`。
 
 仓库：<https://github.com/brickhum0/dsh-go-bailian-plan>。请从 `main` 拉功能分支，提交 issue 或 PR。
 
 ## 开发环境
 
-- Node.js >= 20.3（dsh-go 手机端引擎当前使用 Node 24）。
+- Node.js >= 20.4（dsh-go 手机端引擎当前使用 Node 24）。
 - 无需 npm 依赖；`npm test` 直接运行 Node 脚本。
 - 需要 dsh-go 的插件测试宿主才能运行集成段；没有时测试会自动跳过该部分。
 
 ## 本地检查
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 npm test
 node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 ```
@@ -41,8 +41,9 @@ dsh plugin --profile web add "$PWD"
 
 ## 发布说明
 
-本包默认以本地 dsh-go 插件方式安装，`private` 为 `true`；GitHub 仓库和 `repository` / `homepage` 已设置。如果要发布到 npm，请先：
+本包的 npm 包名为 `dsh-go-bailian-plan`，`private` 已移除，GitHub 仓库和 `repository` / `homepage` 已设置。发布新版本前：
 
-1. 选择一个唯一包名（不要与其他 `local-*` 包冲突）；
-2. 移除 `private`；
-3. 再检查本文件和 `SECURITY.md` 的发布前清单。
+1. 更新 `CHANGELOG.md` 和版本；
+2. 运行测试和官方检查；
+3. 按本文件和 `SECURITY.md` 的发布前清单检查真实凭据；
+4. 使用 `npm publish --registry=https://registry.npmjs.org` 发布。

@@ -3,7 +3,7 @@
 ## 运行
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 npm test
 ```
 

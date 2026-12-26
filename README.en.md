@@ -1,4 +1,4 @@
-# local-bailian-plan
+# dsh-go-bailian-plan
 
 A native **dsh-go** phone-app plugin that shows the Alibaba Cloud Bailian personal Token Plan usage as a one-line strip above the composer.
 
@@ -36,10 +36,16 @@ The interaction mirrors the built-in ActivityStrip → TrajectorySheet: a capsul
 
 ## Install
 
+From the public npm package (the plugin market uses the same package name; available once published):
+
+```sh
+dsh plugin --profile web add dsh-go-bailian-plan
+```
+
 From the plugin directory (the phone engine uses the `web` profile):
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 dsh plugin --profile web add "$PWD"
 ```
 
@@ -49,12 +55,12 @@ Other users can install directly from GitHub:
 dsh plugin --profile web add github:brickhum0/dsh-go-bailian-plan
 ```
 
-You can also clone the repository and use the local-path install above. The package name stays `local-bailian-plan` for compatibility with the current local install; the GitHub repository is `dsh-go-bailian-plan`.
+You can also clone the repository and use the local-path install above. The npm package name and the GitHub repository are both `dsh-go-bailian-plan`.
 
 Restart the engine from the app’s “引擎” page after changing `lib/`; manifest and documentation changes are hot-reloaded. Uninstall with:
 
 ```sh
-dsh plugin --profile web remove local-bailian-plan
+dsh plugin --profile web remove dsh-go-bailian-plan
 ```
 
 ## Credentials and permissions
@@ -85,7 +91,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full state machine and 
 ## Repository layout
 
 ```text
-local-bailian-plan/
+dsh-go-bailian-plan/
 ├── .github/workflows/test.yml   # CI: npm test
 ├── .gitattributes
 ├── .gitignore
@@ -115,7 +121,7 @@ local-bailian-plan/
 ## Development and tests
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 npm test
 node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 ```
@@ -158,10 +164,9 @@ The GitHub repository is public: <https://github.com/brickhum0/dsh-go-bailian-pl
 
 ## Before publishing
 
-This package is used as a local dsh-go plugin and keeps `private: true` and the `local-` prefix (the GitHub repository and `repository` / `homepage` fields are set). To publish to npm:
+The npm package name is `dsh-go-bailian-plan` (`private` removed, `publishConfig.access=public`), and the GitHub repository, `repository`, and `homepage` fields are set. To publish a new version:
 
-1. Choose a unique package name (avoid collisions with other `local-*` packages);
-2. Remove `private`;
-3. Update `CHANGELOG.md` and the version;
-4. Run `npm test` and the official checker;
-5. Check for credentials and chat/log exports using [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+1. Update `CHANGELOG.md` and the version;
+2. Run `npm test` and the official checker;
+3. Check for credentials and chat/log exports using [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md);
+4. `npm publish --registry=https://registry.npmjs.org`.

@@ -1,4 +1,4 @@
 # id: any unique id; name: must equal "name" in package.json.
 - insert:
-    - id: local-bailian-plan
-      name: local-bailian-plan
+    - id: dsh-go-bailian-plan
+      name: dsh-go-bailian-plan

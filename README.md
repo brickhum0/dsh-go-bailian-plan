@@ -1,4 +1,4 @@
-# local-bailian-plan
+# dsh-go-bailian-plan
 
 阿里云百炼个人版 Token Plan 用量状态条，给 **dsh-go 手机 App 原生界面** 使用。
 
@@ -36,10 +36,16 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · 欢迎 fork、拉�
 
 ## 安装
 
-在插件目录执行（手机本机引擎使用 `web` profile）：
+从 npm 公开包安装（插件市场使用同一个包名；发布后可用）：
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+dsh plugin --profile web add dsh-go-bailian-plan
+```
+
+在插件目录执行本地安装（手机本机引擎使用 `web` profile）：
+
+```sh
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 dsh plugin --profile web add "$PWD"
 ```
 
@@ -49,12 +55,12 @@ dsh plugin --profile web add "$PWD"
 dsh plugin --profile web add github:brickhum0/dsh-go-bailian-plan
 ```
 
-也可以先 `git clone` 仓库，再使用上面的本地路径安装。包名保留 `local-bailian-plan` 以兼容当前本地安装；GitHub 仓库名为 `dsh-go-bailian-plan`。
+也可以先 `git clone` 仓库，再使用上面的本地路径安装。npm 包名与 GitHub 仓库名统一为 `dsh-go-bailian-plan`。
 
 修改 `lib/` 后需要在 App 的「引擎」页重启引擎；清单和文档改动会自动热重读。卸载：
 
 ```sh
-dsh plugin --profile web remove local-bailian-plan
+dsh plugin --profile web remove dsh-go-bailian-plan
 ```
 
 ## 凭据与权限
@@ -85,7 +91,7 @@ ALIBABA_CLOUD_SECURITY_TOKEN
 ## 目录结构
 
 ```text
-local-bailian-plan/
+dsh-go-bailian-plan/
 ├── .github/workflows/test.yml   # CI：npm test
 ├── .gitattributes
 ├── .gitignore
@@ -115,7 +121,7 @@ local-bailian-plan/
 ## 开发与测试
 
 ```sh
-cd "$DSH_HOME/dsh-go/plugins/local-bailian-plan"
+cd "$DSH_HOME/dsh-go/plugins/dsh-go-bailian-plan"
 npm test
 node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 ```
@@ -158,10 +164,9 @@ GitHub 仓库已公开：<https://github.com/brickhum0/dsh-go-bailian-plan>。�
 
 ## 发布前检查
 
-当前包以本地 dsh-go 插件方式使用，`package.json` 保留 `private: true` 和 `local-` 前缀（GitHub 仓库和 `repository` / `homepage` 已设置）。如果要发布到 npm：
+当前 npm 包名为 `dsh-go-bailian-plan`（`private` 已移除，`publishConfig.access=public`），GitHub 仓库、`repository` 和 `homepage` 已设置。发布新版本时：
 
-1. 选择一个唯一的包名（避免与其他 `local-*` 包冲突）；
-2. 移除 `private`；
-3. 更新 `CHANGELOG.md` 和版本；
-4. 运行 `npm test`、官方检查器；
-5. 再按 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md) 检查是否包含真实凭据或聊天记录。
+1. 更新 `CHANGELOG.md` 和版本；
+2. 运行 `npm test`、官方检查器；
+3. 按 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md) 检查是否包含真实凭据或聊天记录；
+4. `npm publish --registry=https://registry.npmjs.org`。
