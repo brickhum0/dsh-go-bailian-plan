@@ -79,10 +79,10 @@ assert.equal(zero.windows.monthly.total, 0)
 
 const info = { usage }
 const strip = stripSuccess(info, true)
-assert.equal(strip.text, ['百炼', '3.0%', '600/20,000'].join(GAP))
-assert.equal(strip.text.replace(/\s+/g, ' ').trim(), ['百炼', '3.0%', '600/20,000'].join(GAP))
+assert.equal(strip.text, ['百炼', '3.0%', '600.00/20k'].join(GAP))
+assert.equal(strip.text.replace(/\s+/g, ' ').trim(), ['百炼', '3.0%', '600.00/20k'].join(GAP))
 assert.ok(strip.text.length <= 24)
-assert.equal(stripSuccess(info, false).text, ['Bailian', '3.0%', '600/20,000'].join(GAP))
+assert.equal(stripSuccess(info, false).text, ['Bailian', '3.0%', '600.00/20k'].join(GAP))
 assert.equal(stripSuccess(info, true, { stale: true }).tone, 'warn')
 assert.match(stripLoading(true).text, /查询中/)
 assert.equal(stripError(true).tone, 'warn')
@@ -95,7 +95,7 @@ assert.match(stripError(true, 'unknown').text, /查询失败/)
 
 // 月窗口没有百分比时，不能用周百分比配月数值。
 const mixed = { usage: { windows: { monthly: { used: 100, total: 400 }, weekly: { percent: 50, used: 50, total: 100 } } } }
-assert.equal(stripSuccess(mixed, true).text, ['百炼', '25.0%', '100/400'].join(GAP))
+assert.equal(stripSuccess(mixed, true).text, ['百炼', '25.0%', '100.00/400'].join(GAP))
 
 // 99.96% 不能显示成 100.0%，超过 100% 要钳制。
 const nearlyFull = { usage: { windows: { monthly: { used: 9996, total: 10000, percent: 99.96 } } } }
@@ -105,20 +105,19 @@ assert.match(stripSuccess(overFull, true).text, /100\.0%/)
 
 // 0 额度、周窗口兜底、超长数字。
 assert.match(stripSuccess({ usage: zero }, true).text, /0\.0%/)
-assert.equal(stripSuccess({ usage: weeklyOnly }, true).text, ['百炼', '50.0%', '10/100'].join(GAP))
+assert.equal(stripSuccess({ usage: weeklyOnly }, true).text, ['百炼', '50.0%', '10.00/100'].join(GAP))
 const huge = stripSuccess({ usage: { windows: { monthly: { used: 1234567.89, total: 999999999, percent: 99 } } } }, true)
-assert.ok(typeof huge.text === 'string' && huge.text.length > 0)
+assert.equal(huge.text, ['百炼', '99.0%', '1.23M/1B'].join(GAP))
+assert.equal(stripSuccess({ usage: { windows: { monthly: { used: 0, total: 20000, percent: 0 } } } }, true).text,
+  ['百炼', '0.0%', '0.00/20k'].join(GAP))
+assert.equal(stripSuccess({ usage: { windows: { monthly: { used: 12345.67, total: 100000, percent: 12.3 } } } }, true).text,
+  ['百炼', '12.3%', '12.35k/100k'].join(GAP))
 
-// 24 字上限边界：当前格式下 1,000.88/20,000 为 25 字，按约定由 App 截断，展开态保留完整值。
+// 分级缩写的 24 字边界：1,000.88/20,000 现在压成 1.00k/20k，展开态仍保留完整值。
 const boundaryInfo = { usage: { windows: { monthly: { used: 1000.88, total: 20000, percent: 5 } } } }
 const boundary = stripSuccess(boundaryInfo, true)
-assert.equal([...boundary.text].length, 25)
-const appClip = (text) => {
-  const runes = [...text]
-  return runes.length <= 24 ? text : `${runes.slice(0, 23).join('')}…`
-}
-assert.equal([...appClip(boundary.text)].length, 24)
-assert.ok(appClip(boundary.text).endsWith('…'))
+assert.equal(boundary.text, ['百炼', '5.0%', '1.00k/20k'].join(GAP))
+assert.ok([...boundary.text].length <= 24)
 assert.equal(panelData(boundaryInfo).usedLine, '1,000.88')
 assert.equal(panelData(boundaryInfo).totalLine, '20,000')
 
@@ -336,7 +335,7 @@ if (existsSync(kitFile)) {
     const mock = makeMock(() => monthly({ per1MonthPercentage: 0.5, per1MonthUsedCredits: 100, per1MonthTotalCredits: 200 }))
     await withPlugin({ fetchImpl: mock.fetchImpl }, async (host) => {
       const stripFeed = host.subscribe('planStrip', { sessionId: 'n1' })
-      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100/200')))
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')))
       assert.equal(mock.counts.usage, 1)
       const panelFeed = host.subscribe('planPanel', { sessionId: 'n1' })
       await waitFor(() => panelFeed.history.some((entry) => entry.usedLine === '100'))
@@ -352,7 +351,7 @@ if (existsSync(kitFile)) {
     await withPlugin({ fetchImpl: mock.fetchImpl }, async (host) => {
       const stripFeed = host.subscribe('planStrip', { sessionId: 'c1' })
       const panelFeed = host.subscribe('planPanel', { sessionId: 'c1' })
-      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100/200')) &&
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')) &&
         panelFeed.history.some((entry) => entry.usedLine === '100'))
       assert.equal(mock.counts.usage, 1)
       stripFeed.stop()
@@ -368,11 +367,11 @@ if (existsSync(kitFile)) {
       const mock = makeMock(() => monthly({ per1MonthPercentage: used / 200, per1MonthUsedCredits: used, per1MonthTotalCredits: 200 }))
       await withPlugin({ fetchImpl: mock.fetchImpl }, async (host) => {
         const stripFeed = host.subscribe('planStrip', { sessionId: 'timer' })
-        await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100/200')))
+        await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')))
         assert.equal(mock.counts.usage, 1)
         used = 150
         nodeMock.timers.tick(5 * 60 * 1000)
-        await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('150/200')))
+        await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('150.00/200')))
         assert.equal(mock.counts.usage, 2)
 
         // 定时刷新失败时保留上次成功值并标黄，不让数字消失。
@@ -383,7 +382,7 @@ if (existsSync(kitFile)) {
         } }
         globalThis.fetch = failing.fetchImpl
         nodeMock.timers.tick(5 * 60 * 1000)
-        await waitFor(() => stripFeed.history.some((entry) => entry.tone === 'warn' && entry.text?.includes('150/200')))
+        await waitFor(() => stripFeed.history.some((entry) => entry.tone === 'warn' && entry.text?.includes('150.00/200')))
         assert.equal(failing.usage, 1)
 
         stripFeed.stop()
@@ -402,7 +401,7 @@ if (existsSync(kitFile)) {
     const first = makeMock(() => monthly({ per1MonthPercentage: 0.5, per1MonthUsedCredits: 100, per1MonthTotalCredits: 200 }))
     await withPlugin({ fetchImpl: first.fetchImpl }, async (host) => {
       const stripFeed = host.subscribe('planStrip', { sessionId: 'turn' })
-      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100/200')))
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')))
       stripFeed.stop()
       const second = makeMock(() => monthly({ per1MonthPercentage: 0.75, per1MonthUsedCredits: 150, per1MonthTotalCredits: 200 }))
       globalThis.fetch = second.fetchImpl
@@ -411,7 +410,7 @@ if (existsSync(kitFile)) {
         reason: 'completed',
       })
       const afterTurn = host.subscribe('planStrip', { sessionId: 'turn' })
-      await waitFor(() => afterTurn.history.some((entry) => entry.text?.includes('150/200')))
+      await waitFor(() => afterTurn.history.some((entry) => entry.text?.includes('150.00/200')))
       assert.equal(second.counts.usage, 1, 'a re-subscribe after turn must fetch fresh data')
       afterTurn.stop()
     })
@@ -422,7 +421,7 @@ if (existsSync(kitFile)) {
     const mock = makeMock(() => monthly({ per1MonthPercentage: 0.5, per1MonthUsedCredits: 100, per1MonthTotalCredits: 200 }))
     await withPlugin({ fetchImpl: mock.fetchImpl }, async (host) => {
       const stripFeed = host.subscribe('planStrip', { sessionId: 'external' })
-      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100/200')))
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')))
       const before = mock.counts.usage
       await host.triggerLifecycleEvent('turn.completed', {
         scope: { sessionId: 'external', backend: 'external' },
@@ -458,9 +457,9 @@ if (existsSync(kitFile)) {
         reason: 'completed',
       })
       releaseFirst()
-      await waitFor(() => stripFeed.history.at(-1)?.text?.includes('150/200'))
+      await waitFor(() => stripFeed.history.at(-1)?.text?.includes('150.00/200'))
       assert.equal(usageCalls, 2)
-      assert.equal(stripFeed.history.some((entry) => entry.text?.includes('100/200')), false,
+      assert.equal(stripFeed.history.some((entry) => entry.text?.includes('100.00/200')), false,
         'stale-epoch result must not be emitted')
       stripFeed.stop()
     })

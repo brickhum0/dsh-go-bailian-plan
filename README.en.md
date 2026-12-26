@@ -11,10 +11,10 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · Contributions, bra
 Collapsed, one line above the composer:
 
 ```text
-百炼 ⠀5.0% ⠀1,000.88/20,000
+百炼 ⠀5.0% ⠀1.00k/20k
 ```
 
-> `⠀` is an invisible U+2800 blank. The app collapses consecutive whitespace in a strip, so the second visual space is represented by U+2800. The collapsed state intentionally omits the words “used” and “Credits”. If the text exceeds the app’s 24-rune limit, the app truncates the tail; the sheet always shows the full values.
+> `⠀` is an invisible U+2800 blank. The app collapses consecutive whitespace in a strip, so the second visual space is represented by U+2800. The collapsed state intentionally omits the words “used” and “Credits”; it uses compact units: the used value keeps 2 decimals, and the total is abbreviated with k/M/B and trailing zeros removed. The sheet shows the full values. The app caps strips at 24 runes, truncating overflow to 23 runes plus `…`.
 
 Tap the strip to open a bottom sheet with two metrics:
 
@@ -145,7 +145,7 @@ See [SECURITY.md](SECURITY.md).
 - Personal usage goes through an internal Model Studio console gateway, not a stable public OpenAPI; endpoint/API constants may need updating if the upstream changes.
 - Only the China-site personal (Solo) Token Plan is supported; team plans use a separate seat API.
 - Quota is account-wide and includes usage from other clients/machines.
-- The app’s 24-rune strip limit can truncate the collapsed tail; `1,000.88/20,000` is 25 runes. The sheet always shows the full values. Removing thousands separators in the strip would make it 23 runes, at the cost of a different display format.
+- The app caps strips at 24 runes, truncating overflow to 23 runes plus `…`; the compact format (used `1.00k`, total `20k`) normally fits, but very large values can still be truncated. The sheet always shows full values.
 - While a turn is generating, the app uses the input-dock line for its built-in activity strip; the plugin strip returns after the turn.
 - If other plugins also contribute a `composer.strip`, the app rotates between them; disable the other strip in that plugin’s native surface settings if you want only this one.
 - On an older app without `onEvent` or `presentation: "sheet"`, the plugin degrades gracefully to no turn listener / a pushed panel page instead of failing to load.
