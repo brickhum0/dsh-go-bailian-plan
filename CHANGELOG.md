@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.7 - 2027-01-02
+
+- 更新 README 和插件市场收录用的面板截图，展示已用 Credits、总 Credits、用量百分比和 AccessKey 配置。
+
 ## 0.3.6 - 2027-01-02
 
 - 将 AccessKey 配置合并进「百炼 Token Plan」统一面板：上方显示用量，下方填写 AccessKey ID / Secret。插件详情、会话插件页、全部功能三个入口都使用同一个面板和同一名称，状态条打开的也是这个面板。

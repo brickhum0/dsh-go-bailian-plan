@@ -8,7 +8,7 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · Contributions, bra
 
 ## Preview
 
-![Bailian Token Plan expanded sheet and collapsed strip](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
+![Bailian Plan panel: usage percentage and AccessKey settings](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
 
 Collapsed, one line above the composer:
 
@@ -69,7 +69,7 @@ dsh plugin --profile web remove dsh-go-bailian-plan
 
 ## Configure the AccessKey in the app
 
-After updating to 0.3.6, restart the engine once. The plugin exposes a single panel named **Bailian Plan**. It appears under that name in all three entry points:
+After updating to 0.3.7, restart the engine once. The plugin exposes a single panel named **Bailian Plan**. It appears under that name in all three entry points:
 
 - plugin details
 - the conversation’s Plugins tab
@@ -83,7 +83,7 @@ Tapping the strip opens the same panel. The top shows used Credits, total Credit
 
 The inputs have no password mode, so values are visible while typing; the plugin never writes them back into panel data or the chat. Only long-lived RAM AccessKeys are supported; temporary STS credentials have no input fields, so configure all three values in `$DSH_HOME/.credentials.yaml`. Clear removes the ID, Secret, and optional Security Token from the local credential store, but environment variables may still take effect.
 
-This panel does not depend on the App’s generated settings page and needs no App file changes; restarting the engine once after updating to 0.3.6 is still required to load the new plugin code.
+This panel does not depend on the App’s generated settings page and needs no App file changes; restarting the engine once after updating to 0.3.7 is still required to load the new plugin code.
 
 ## Credentials and permissions
 

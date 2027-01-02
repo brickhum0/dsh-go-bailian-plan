@@ -12,7 +12,7 @@
 
 ### 方式一：在 App 的「百炼 Token Plan」面板里填写
 
-更新到 0.3.6 并重启一次引擎后，打开 dsh-go 的插件详情，或者从会话的「插件」页 / 全部功能进入 **百炼 Token Plan** 面板（三个入口同名；点状态条也打开同一个面板）。面板上半部分显示已用 Credits、总 Credits 和用量百分比，下半部分有 **AccessKey ID**、**AccessKey Secret** 和「保存 AccessKey」，状态区显示「已保存」「只配置了一项」或「未设置」，并列出两项是否已配置。
+更新到 0.3.7 并重启一次引擎后，打开 dsh-go 的插件详情，或者从会话的「插件」页 / 全部功能进入 **百炼 Token Plan** 面板（三个入口同名；点状态条也打开同一个面板）。面板上半部分显示已用 Credits、总 Credits 和用量百分比，下半部分有 **AccessKey ID**、**AccessKey Secret** 和「保存 AccessKey」，状态区显示「已保存」「只配置了一项」或「未设置」，并列出两项是否已配置。
 
 填写两项并点「保存 AccessKey」后，插件会先用这组新值实际查询一次 Token Plan；只有验证通过才会通过 DSH 凭据服务写入 `ALIBABA_CLOUD_ACCESS_KEY_ID` 和 `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（落在 `$DSH_HOME/.credentials.yaml` 的 `refs` 段），同时清除可能残留的 `ALIBABA_CLOUD_SECURITY_TOKEN`。动作结果只回传空表单和状态，不包含输入值；验证失败时原有凭据不会被覆盖。
 

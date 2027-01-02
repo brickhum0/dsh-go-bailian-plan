@@ -8,7 +8,7 @@ GitHub: <https://github.com/brickhum0/dsh-go-bailian-plan> · 欢迎 fork、拉�
 
 ## 显示效果
 
-![百炼 Token Plan 展开态和折叠态](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
+![百炼 Token Plan 面板：用量百分比与 AccessKey 配置](https://raw.githubusercontent.com/brickhum0/dsh-go-bailian-plan/main/docs/screenshots/usage.jpg)
 
 折叠态是输入框上方的一行胶囊：
 
@@ -69,7 +69,7 @@ dsh plugin --profile web remove dsh-go-bailian-plan
 
 ## 在 App 里配置 AccessKey
 
-更新到 0.3.6 并重启一次引擎后，插件只提供一个名为 **「百炼 Token Plan」** 的面板。它在以下三个入口都以这个名称出现：
+更新到 0.3.7 并重启一次引擎后，插件只提供一个名为 **「百炼 Token Plan」** 的面板。它在以下三个入口都以这个名称出现：
 
 - 插件详情
 - 会话里的「插件」页
@@ -83,7 +83,7 @@ dsh plugin --profile web remove dsh-go-bailian-plan
 
 输入框不支持密码模式，输入时明文显示，请注意周围环境；插件不会把输入值写回面板数据或对话。只支持长期 RAM AccessKey；STS 临时凭据没有输入框，请在 `$DSH_HOME/.credentials.yaml` 中配置全部三项。清除按钮会删除本机凭据库里的 ID、Secret 和可选 Security Token，但环境变量仍可能生效。
 
-这个面板不依赖 App 的自动设置页，因此不需要修改 App 文件；更新到 0.3.6 后仍需重启一次引擎加载新插件代码。
+这个面板不依赖 App 的自动设置页，因此不需要修改 App 文件；更新到 0.3.7 后仍需重启一次引擎加载新插件代码。
 
 ## 凭据与权限
 
