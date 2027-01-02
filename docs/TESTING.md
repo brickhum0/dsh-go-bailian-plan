@@ -13,6 +13,7 @@ npm test
 - usage 接口的 Bearer 令牌、响应解析和错误映射；
 - 超时、响应体卡住、重定向、错误 JSON、超出大小限制的响应；
 - 5 分钟定时器、回合结束刷新、缓存和并发请求；
+- 统一 `planPanel` 的清单（唯一面板、三个入口同名、四个 placement）、用量 + AccessKey 视图、保存前验证、验证失败不覆盖、清除和旧版降级，以及凭据更新后的即时刷新；
 - 状态条/弹层的显示文案、24 字边界和错误提示。
 
 如果本机存在 `$DSH_HOME/skills/dsh-go-plugin/kit/lib/testing.js`，还会用 dsh-go 测试宿主覆盖缓存、`turn.completed`、外部后端忽略、慢请求与回合结束竞态、缺失凭据/鉴权失败等集成场景；否则只运行纯离线部分。
@@ -36,6 +37,10 @@ node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 | N5 | 定时器推进 5 分钟，数据 100→150 | 共享定时器触发，usage 请求 1→2，状态条更新 |
 | N6 | `turn.completed`（backend=dsh） | 当前 feed 刷新；回合后重新订阅取新值 |
 | N7 | 令牌响应 `code:200`；usage 外层 `meta.success=false` | 正常解析，不误判失败 |
+| N8 | 统一面板视图与初始数据 | 只有 `planPanel`；标题为「百炼 Token Plan」；含 `session.tab`/`features`/`plugin`/`chat.panel`；同时作用量和两个必填字段；状态「已保存」；数据不含真实 ID/Secret |
+| N9 | 面板保存（验证成功） | 先发 1 次验证查询；读取成功后才写入 ID/Secret、清掉旧 STS；回传 patch 和 toast，不回显 Secret |
+| N10 | 面板清除 | 删除 ID、Secret 和 STS；状态变为「未设置」 |
+| N11 | 状态条活动时更新 AccessKey 凭据 | `credentials/reference-updated` 后立即刷新，下一次请求使用新 AccessKey；无关引用不触发 |
 
 ### 边界与极端值
 
@@ -49,6 +54,7 @@ node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 | B6 | 缺少全部额度字段 | `invalid` |
 | B7 | 超大数字 | 不抛错；分级缩写为 k/M/B，极端大数仍可能由 App 截断 |
 | B8 | App 空白归一化 | U+2800 空位保留，样例 ≤24 字 |
+| B9 | 旧 App 不支持 `form`/`textField` | 统一面板的设置区降级为状态和警告，不显示表单 |
 
 ### 异常与错误处理
 
@@ -65,6 +71,8 @@ node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 | E8 | 响应体永不结束 | 超时内返回 `network`，不挂死 |
 | E9 | 外部 signal 取消 | `aborted` |
 | E10 | 定时刷新失败但有旧值 | 保留旧值并 `tone=warn` |
+| E11 | 统一面板只填一项 | 不发验证请求，不写入凭据，返回提示 |
+| E12 | 统一面板验证失败（401） | 原 ID/Secret 不变，不发 usage 请求，不回传 patch |
 
 ### 并发 / 重复 / 幂等
 
@@ -84,6 +92,7 @@ node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 4. **定时器/停止幂等**：重复 stop 或停止后仍刷新会浪费请求。
 5. **空白与 24 码点边界**：App 压缩连续空白，U+2800 空位和缩写单位会占码点；超长由 App 截断。
 6. **旧桥接兼容**：没有 `onEvent` 或 `presentation: "sheet"` 的旧 App 应退化而不是崩溃。
+7. **统一面板的密钥边界**：dsh-go 的 `textField` 不支持密码模式，因此真实 AccessKey 不能出现在面板 data、patch、toast 或日志里；保存前验证失败时不能覆盖已有凭据；STS 不通过这个面板输入。改动后要同时跑面板集成用例和官方检查器。
 
 ## 未自动化范围
 

@@ -10,6 +10,7 @@ import { mock as nodeMock } from 'node:test'
 import { BailianError, fetchBailianUsage, parseUsage } from '../lib/bailian.js'
 import {
   buildPanelView,
+  credentialErrorText,
   panelData,
   panelPlaceholder,
   stripError,
@@ -38,6 +39,20 @@ const creds = {
 const resolveCreds = async (name) => creds[name] ?? ''
 
 // ── N/B：解析、文案、边界 ─────────────────────────────────────────────────
+
+// 统一面板：一份视图同时包含用量和 AccessKey；保存动作预期会先验证再写凭据。
+const unifiedZh = buildPanelView(true)
+assert.equal(unifiedZh.title, '百炼 Token Plan')
+assert.equal(unifiedZh.children[0].type, 'row')
+const accessKeyForm = unifiedZh.children.find((child) => child.type === 'form')
+assert(accessKeyForm)
+assert.deepEqual(accessKeyForm.children.map((field) => field.bind), ['data.form.accessKeyId', 'data.form.accessKeySecret'])
+assert(accessKeyForm.children.every((field) => field.required === true))
+assert.equal(credentialErrorText(true, 'auth').includes('未保存'), true)
+assert.equal(credentialErrorText(false, 'permission').includes('nothing saved'), true)
+const noInputPanel = buildPanelView(false, { canInput: false, canStore: true })
+assert.equal(noInputPanel.v, 2)
+assert.equal(noInputPanel.children.some((child) => child.type === 'form'), false)
 
 const usage = parseUsage(usageEnvelope(monthly()))
 assert.equal(usage.windows.monthly.used, 600)
@@ -120,18 +135,25 @@ assert.equal(boundary.text, ['百炼', '5.0%', '1.00k/20k'].join(GAP))
 assert.ok([...boundary.text].length <= 24)
 assert.equal(panelData(boundaryInfo).usedLine, '1,000.88')
 assert.equal(panelData(boundaryInfo).totalLine, '20,000')
+assert.equal(panelData(boundaryInfo).percentLine, '5.0%')
 
 const panel = panelData(info)
 assert.equal(panel.usedLine, '600')
 assert.equal(panel.totalLine, '20,000')
-assert.deepEqual(panelPlaceholder(), { usedLine: '—', totalLine: '—' })
+assert.equal(panel.percentLine, '3.0%')
+assert.deepEqual(panelPlaceholder(), { usedLine: '—', totalLine: '—', percentLine: '—' })
 for (const zh of [true, false]) {
   const view = buildPanelView(zh)
   assert.equal(view.v, 2)
   assert.equal(view.type, 'stack')
   assert.equal(view.children[0].type, 'row')
-  assert.equal(view.children[0].children.length, 2)
+  assert.equal(view.children[0].children.length, 3)
   assert.equal(view.children[0].children[0].type, 'metric')
+  assert.deepEqual(
+    view.children[0].children.map((child) => child.value.$),
+    ['data.usedLine', 'data.totalLine', 'data.percentLine'],
+  )
+  assert.equal(view.children[0].children[2].label, zh ? '用量百分比' : 'Usage %')
   assert.ok(Buffer.byteLength(JSON.stringify(view)) <= 12288, 'panel view must fit the view budget')
 }
 
@@ -298,12 +320,16 @@ if (existsSync(kitFile)) {
       return values[name] ? { value: values[name] } : undefined
     },
   }
-  const makeMock = (getPayload) => {
+  const makeMock = (getPayload, expectedAk = 'TEST-AK') => {
     const counts = { token: 0, usage: 0 }
     const fetchImpl = async (url, init) => {
       if (String(url).includes('/generateAccessToken')) {
         counts.token += 1
-        assert.match(String(init.headers.Authorization), /^ACS3-HMAC-SHA256 Credential=TEST-AK,SignedHeaders=/)
+        const credential = typeof expectedAk === 'function' ? expectedAk() : expectedAk
+        assert.ok(
+          String(init.headers.Authorization).startsWith(`ACS3-HMAC-SHA256 Credential=${credential},SignedHeaders=`),
+          `Authorization should use AccessKey ${credential}`,
+        )
         return jsonResponse({ cliAccessToken: 'mock-token' })
       }
       if (String(url).includes('bailian-cs.console.aliyun.com')) {
@@ -322,11 +348,33 @@ if (existsSync(kitFile)) {
     try {
       host = createTestHost({ dir: pluginDir, services: { credentials } })
       const mod = await import(pathToFileURL(resolve(pluginDir, 'lib/index.js')).href)
-      await mod.apply(host.ctx, {})
+      await mod.apply(host.ctx)
       return await fn(host)
     } finally {
       host?.dispose?.()
       globalThis.fetch = previous
+    }
+  }
+  const createCredentialStore = (initial = {}, onChange = () => {}) => {
+    const values = new Map(Object.entries(initial))
+    const calls = { set: [], unset: [] }
+    return {
+      values,
+      calls,
+      resolve: async (name) => (values.has(name) ? { value: values.get(name), source: 'file' } : undefined),
+      describe: async (name) => (values.has(name)
+        ? { configured: true, source: 'file', writable: true }
+        : { configured: false, writable: true }),
+      set: async (name, value) => {
+        values.set(name, value)
+        calls.set.push(name)
+        onChange(name)
+      },
+      unset: async (name) => {
+        values.delete(name)
+        calls.unset.push(name)
+        onChange(name)
+      },
     }
   }
 
@@ -500,6 +548,189 @@ if (existsSync(kitFile)) {
         else process.env[name] = savedEnv[name]
       }
     }
+  }
+
+  // 统一面板：用量和 AccessKey 共用一份视图/数据，三个入口只注册这一个面板。
+  {
+    const store = createCredentialStore({
+      ALIBABA_CLOUD_ACCESS_KEY_ID: 'TEST-AK',
+      ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'TEST-SK',
+    })
+    const mock = makeMock(() => monthly({ per1MonthPercentage: 0.5, per1MonthUsedCredits: 100, per1MonthTotalCredits: 200 }))
+    await withPlugin({ fetchImpl: mock.fetchImpl, credentials: store }, async (host) => {
+      assert.equal(host.parsed.items.panels.length, 1)
+      assert.equal(host.parsed.items.panels[0].id, 'planPanel')
+      assert.equal(host.parsed.items.panels[0].title.zh, '百炼 Token Plan')
+      assert.equal(host.parsed.items.panels[0].title.en, 'Bailian Plan')
+      assert.deepEqual(
+        new Set(host.parsed.items.panels[0].placement),
+        new Set(['chat.panel', 'session.tab', 'features', 'plugin']),
+      )
+      assert.deepEqual(host.registrations().panels, ['planPanel'])
+      const view = await host.view('planPanel')
+      assert.equal(view.view.v, 2)
+      assert.equal(view.view.title, '百炼 Token Plan')
+      const form = view.view.children.find((child) => child.type === 'form')
+      assert(form)
+      assert.deepEqual(
+        form.children.map((field) => field.bind),
+        ['data.form.accessKeyId', 'data.form.accessKeySecret'],
+      )
+      const fallback = await host.view('planPanel', {}, { components: [] })
+      assert.equal(fallback.view.children.some((child) => child.type === 'form'), false)
+
+      const feed = host.subscribe('planPanel')
+      await waitFor(() => feed.data?.usedLine === '100'
+        && feed.data?.totalLine === '200'
+        && feed.data?.percentLine === '50.0%')
+      assert.equal(feed.data.usedLine, '100')
+      assert.equal(feed.data.totalLine, '200')
+      assert.equal(feed.data.percentLine, '50.0%')
+      assert.equal(feed.data.statusText, '已保存')
+      assert.equal(feed.data.idText, '已配置')
+      assert.equal(feed.data.secretText, '已配置')
+      assert.equal(feed.data.sourceText, '本机凭据库')
+      assert.deepEqual(feed.data.form, { accessKeyId: '', accessKeySecret: '' })
+      assert.equal(JSON.stringify(feed.data).includes('TEST-AK'), false)
+      assert.equal(JSON.stringify(feed.data).includes('TEST-SK'), false)
+      feed.stop()
+    })
+  }
+
+  // 统一面板：保存前验证；通过后写入两个引用并清掉旧 STS，表单不保留输入。
+  {
+    const store = createCredentialStore({
+      ALIBABA_CLOUD_ACCESS_KEY_ID: 'OLD-AK',
+      ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'OLD-SK',
+      ALIBABA_CLOUD_SECURITY_TOKEN: 'OLD-STS',
+    })
+    const mock = makeMock(
+      () => monthly({ per1MonthPercentage: 0.75, per1MonthUsedCredits: 150, per1MonthTotalCredits: 200 }),
+      'NEW-AK',
+    )
+    await withPlugin({ fetchImpl: mock.fetchImpl, credentials: store }, async (host) => {
+      const pending = await host.invoke('planPanel', {
+        action: 'save',
+        value: {
+          values: {
+            'data.form.accessKeyId': '  NEW-AK  ',
+            'data.form.accessKeySecret': 'NEW-SK',
+          },
+        },
+        locale: 'zh-CN',
+      })
+      assert(pending.pending, 'save should validate before storing')
+      const settled = await pending.settled
+      assert.equal(settled.t, 'done')
+      assert.equal(store.values.get('ALIBABA_CLOUD_ACCESS_KEY_ID'), 'NEW-AK')
+      assert.equal(store.values.get('ALIBABA_CLOUD_ACCESS_KEY_SECRET'), 'NEW-SK')
+      assert.equal(store.values.has('ALIBABA_CLOUD_SECURITY_TOKEN'), false)
+      assert.deepEqual(store.calls.set, ['ALIBABA_CLOUD_ACCESS_KEY_ID', 'ALIBABA_CLOUD_ACCESS_KEY_SECRET'])
+      assert(store.calls.unset.includes('ALIBABA_CLOUD_SECURITY_TOKEN'))
+      const patch = settled.effects.find((effect) => effect.type === 'patch')
+      assert(patch, 'save must patch the panel status')
+      assert.equal(patch.data.statusText, '已保存')
+      assert.deepEqual(patch.data.form, { accessKeyId: '', accessKeySecret: '' })
+      assert.equal(JSON.stringify(settled.effects).includes('NEW-SK'), false, 'secret must not be echoed in effects')
+      assert.equal(mock.counts.token, 1)
+      assert.equal(mock.counts.usage, 1)
+    })
+  }
+
+  // 统一面板：验证失败不覆盖原有凭据，也不发 usage 请求。
+  {
+    const store = createCredentialStore({
+      ALIBABA_CLOUD_ACCESS_KEY_ID: 'OLD-AK',
+      ALIBABA_CLOUD_ACCESS_KEY_SECRET: 'OLD-SK',
+    })
+    const authFail = async (url) => {
+      if (String(url).includes('/generateAccessToken')) return jsonResponse({ code: 'InvalidAccessKeyId.NotFound' }, 401)
+      throw new Error('usage must not run')
+    }
+    await withPlugin({ fetchImpl: authFail, credentials: store }, async (host) => {
+      const pending = await host.invoke('planPanel', {
+        action: 'save',
+        value: { values: { 'data.form.accessKeyId': 'BAD-AK', 'data.form.accessKeySecret': 'BAD-SK' } },
+        locale: 'zh-CN',
+      })
+      const settled = await pending.settled
+      assert.equal(settled.t, 'done')
+      assert.equal(store.values.get('ALIBABA_CLOUD_ACCESS_KEY_ID'), 'OLD-AK')
+      assert.equal(store.values.get('ALIBABA_CLOUD_ACCESS_KEY_SECRET'), 'OLD-SK')
+      assert.deepEqual(store.calls.set, [])
+      assert.deepEqual(store.calls.unset, [])
+      assert.equal(settled.effects.some((effect) => effect.type === 'patch'), false)
+      const toast = settled.effects.find((effect) => effect.type === 'toast')
+      assert(toast)
+      assert.match(toast.text, /不正确|未保存/)
+    })
+  }
+
+  // 统一面板：只填一项时不发请求，也不写入；清除按钮删除三个引用。
+  {
+    const store = createCredentialStore()
+    await withPlugin({
+      fetchImpl: async () => { throw new Error('unexpected fetch') },
+      credentials: store,
+    }, async (host) => {
+      const incomplete = await host.invoke('planPanel', {
+        action: 'save',
+        value: { values: { 'data.form.accessKeyId': 'NEW-AK' } },
+        locale: 'zh-CN',
+      })
+      assert.equal(store.calls.set.length, 0)
+      assert.equal(incomplete.effects.some((effect) => effect.type === 'toast'), true)
+
+      store.values.set('ALIBABA_CLOUD_ACCESS_KEY_ID', 'TEST-AK')
+      store.values.set('ALIBABA_CLOUD_ACCESS_KEY_SECRET', 'TEST-SK')
+      store.values.set('ALIBABA_CLOUD_SECURITY_TOKEN', 'TEST-STS')
+      const cleared = await host.invoke('planPanel', { action: 'clear', locale: 'zh-CN' })
+      assert.equal(store.values.size, 0)
+      assert(store.calls.unset.includes('ALIBABA_CLOUD_ACCESS_KEY_ID'))
+      assert(store.calls.unset.includes('ALIBABA_CLOUD_ACCESS_KEY_SECRET'))
+      assert(store.calls.unset.includes('ALIBABA_CLOUD_SECURITY_TOKEN'))
+      const patch = cleared.effects.find((effect) => effect.type === 'patch')
+      assert.equal(patch.data.statusText, '未设置')
+      assert.equal(cleared.effects.some((effect) => effect.type === 'toast'), true)
+    })
+  }
+
+  // 设置页写入凭据后：凭据更新事件会让活动 feed 立即清缓存并刷新，
+  // 下一次查询换用新 AccessKey；无关的凭据引用不触发查询。
+  {
+    let ak = 'TEST-AK'
+    let sk = 'TEST-SK'
+    let used = 100
+    const credentials = {
+      resolve: async (name) => {
+        const values = {
+          ALIBABA_CLOUD_ACCESS_KEY_ID: ak,
+          ALIBABA_CLOUD_ACCESS_KEY_SECRET: sk,
+        }
+        return values[name] ? { value: values[name] } : undefined
+      },
+    }
+    const mock = makeMock(
+      () => monthly({ per1MonthPercentage: used / 200, per1MonthUsedCredits: used, per1MonthTotalCredits: 200 }),
+      () => ak,
+    )
+    await withPlugin({ fetchImpl: mock.fetchImpl, credentials }, async (host) => {
+      const stripFeed = host.subscribe('planStrip', { sessionId: 'settings-live' })
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('100.00/200')))
+      assert.equal(mock.counts.usage, 1)
+
+      ak = 'UPDATED-AK'
+      sk = 'UPDATED-SK'
+      used = 150
+      host.emitEvent('credentials/reference-updated', 'ALIBABA_CLOUD_ACCESS_KEY_ID')
+      await waitFor(() => stripFeed.history.some((entry) => entry.text?.includes('150.00/200')))
+      assert.equal(mock.counts.usage, 2, 'saving a credential must refresh the active feed without a restart')
+
+      host.emitEvent('credentials/reference-updated', 'SOME_OTHER_REF')
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      assert.equal(mock.counts.usage, 2, 'unrelated credentials must not refresh this plugin')
+      stripFeed.stop()
+    })
   }
 
   console.log('feature integration ok')

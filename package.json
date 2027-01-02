@@ -1,6 +1,6 @@
 {
   "name": "dsh-go-bailian-plan",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "type": "module",
   "main": "lib/index.js",
   "description": "阿里云百炼个人版 Token Plan 用量状态条（dsh-go 原生插件）：通过 AccessKey 查询已用/总额度与百分比。",
@@ -43,7 +43,10 @@
           },
           "icon": "coin",
           "placement": [
-            "chat.panel"
+            "chat.panel",
+            "session.tab",
+            "features",
+            "plugin"
           ],
           "presentation": "sheet"
         }

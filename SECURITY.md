@@ -12,11 +12,13 @@
 
 ## 凭据与数据流
 
-- 插件不包含真实 AccessKey。运行时通过 DSH 凭据服务读取 `ALIBABA_CLOUD_ACCESS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_SECRET`，以及可选的 `ALIBABA_CLOUD_SECURITY_TOKEN`；服务缺席时才回退同名环境变量。
+- 插件不包含真实 AccessKey。插件在统一的 **百炼 Token Plan** 面板的 AccessKey 区域输入 **AccessKey ID** / **AccessKey Secret**。输入框由 dsh-go 提供，不支持密码掩码，输入时会明文显示；插件只在保存动作中读取它们，先用新值实际查询验证，通过后经 DSH 凭据服务写入 `.credentials.yaml`，不进入 profile 的 `cordis.patch.yml`。
+- 保存成功后面板清空输入框；插件只向面板数据/动作结果返回是否已配置和保存位置，不回传 AccessKey；密钥不写入日志、缓存、状态条、弹层或聊天。验证失败时原有凭据不被覆盖。
+- 运行时从 DSH 凭据服务读取上述两个引用和可选的 `ALIBABA_CLOUD_SECURITY_TOKEN`，服务缺席时才回退同名环境变量。
 - AccessKey 只用于向 `modelstudio.cn-beijing.aliyuncs.com` 的 `GenerateCLIAccessToken` 发起 ACS3-HMAC-SHA256 签名请求。
 - 换到的短期 CLI 令牌只发往 `bailian-cs.console.aliyun.com` 的个人版 usage 网关；请求不跟随重定向。
 - 密钥、临时令牌和原始响应内容不写入日志、缓存、状态条或弹层数据。
-- 运行时没有第三方 npm 依赖，只使用 Node.js 内置模块。
+- 没有第三方 npm 运行时依赖；网络、签名和读取逻辑使用 Node.js 内置模块。
 - 响应体按字节数限制读取；超时覆盖响应头与响应体。
 
 ## 最小权限建议

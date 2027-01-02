@@ -10,7 +10,19 @@
 
 ## 配置方式
 
-推荐使用 DSH 的凭据库。在 `$DSH_HOME/.credentials.yaml` 的 `refs` 段添加占位符对应的真实值（下面的占位符不是密钥）：
+### 方式一：在 App 的「百炼 Token Plan」面板里填写
+
+更新到 0.3.6 并重启一次引擎后，打开 dsh-go 的插件详情，或者从会话的「插件」页 / 全部功能进入 **百炼 Token Plan** 面板（三个入口同名；点状态条也打开同一个面板）。面板上半部分显示已用 Credits、总 Credits 和用量百分比，下半部分有 **AccessKey ID**、**AccessKey Secret** 和「保存 AccessKey」，状态区显示「已保存」「只配置了一项」或「未设置」，并列出两项是否已配置。
+
+填写两项并点「保存 AccessKey」后，插件会先用这组新值实际查询一次 Token Plan；只有验证通过才会通过 DSH 凭据服务写入 `ALIBABA_CLOUD_ACCESS_KEY_ID` 和 `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（落在 `$DSH_HOME/.credentials.yaml` 的 `refs` 段），同时清除可能残留的 `ALIBABA_CLOUD_SECURITY_TOKEN`。动作结果只回传空表单和状态，不包含输入值；验证失败时原有凭据不会被覆盖。
+
+输入框不是密码模式，输入时是明文，请注意周围环境；插件不会把输入值写回面板数据或对话。面板里的「清除 AccessKey」会删除本机凭据库里这三个引用，但环境变量仍可能生效。
+
+面板只支持长期 RAM AccessKey，不支持 STS 临时凭据的 Security Token 输入。使用 STS 时请不要用这个面板保存，改为在下面的凭据库里配置三项。
+
+### 方式二：直接写 DSH 凭据库
+
+插件运行时始终从 DSH 凭据库读取引用；面板只是代为写入同一批引用。在 `$DSH_HOME/.credentials.yaml` 的 `refs` 段添加占位符对应的真实值（下面的占位符不是密钥）：
 
 ```yaml
 refs:

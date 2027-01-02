@@ -1,7 +1,7 @@
 # 阿里云 AccessKey（AK/SK）配置指南
 
 > **收录说明**：本文原文以 dsh-cost-meter 的「设置 → 费用 → 额度 → 千问 Qwen Token Plan」界面为例编写，随 `dsh-go-bailian-plan` 作为 RAM 权限与排错参考资料收录。\
-> 本插件没有 dsh-cost-meter 的那个设置页面：它只从 `$DSH_HOME/.credentials.yaml` 的 `refs` 段（或同名环境变量）读取 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`，状态条会自动查询。\
+> 从 0.3.6 起，本插件在 dsh-go 的插件详情 / 会话「插件」页 / 全部功能中提供统一的 **百炼 Token Plan** 面板；面板下方是 AccessKey 配置，可输入 **AccessKey ID** / **AccessKey Secret**，验证通过后值写入 DSH 凭据库的 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET` 引用。插件运行时从凭据库读取（服务缺席时回退同名环境变量），状态条会自动查询。\
 > 下文的 RAM 权限配置（尤其是 `modelstudio:GenerateCLIAccessToken` 自定义策略）和排错表同样适用于本插件；涉及 dsh-cost-meter 界面操作的部分请以本插件 README 和 `docs/CREDENTIALS.md` 为准。
 
 
@@ -145,7 +145,7 @@ HTTP 403
 
 ## 5. 步骤三：在 dsh-cost-meter 中填写凭据
 
-> **本插件读者请跳过本节界面操作**：`dsh-go-bailian-plan` 没有 dsh-cost-meter 的「设置 → 费用 → 额度」页面。请在 `$DSH_HOME/.credentials.yaml` 的 `refs:` 段配置 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（或使用同名环境变量），详见本插件 `docs/CREDENTIALS.md`。本节保留原文是为了说明凭据的保存位置和 Security Token 规则。
+> **本插件读者请跳过本节界面操作**：`dsh-go-bailian-plan` 没有 dsh-cost-meter 的「设置 → 费用 → 额度」页面。请在 dsh-go 的 **百炼 Token Plan** 面板下方的 AccessKey 区域填写 **AccessKey ID** / **AccessKey Secret**，它们会在验证后写入 DSH 凭据库；也可以直接在 `$DSH_HOME/.credentials.yaml` 的 `refs:` 段配置 `ALIBABA_CLOUD_ACCESS_KEY_ID` / `ALIBABA_CLOUD_ACCESS_KEY_SECRET`（或使用同名环境变量）。STS 临时凭据只放在凭据库或环境变量中。详见本插件 `docs/CREDENTIALS.md`。本节保留原文是为了说明凭据的保存位置和 Security Token 规则。
 
 
 1. 打开 DSH Desktop → **设置 → 费用 → 额度** → 展开 **千问 Qwen Token Plan** 卡片，打开启用开关。

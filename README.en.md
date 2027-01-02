@@ -18,11 +18,12 @@ Collapsed, one line above the composer:
 
 > `⠀` is an invisible U+2800 blank. The app collapses consecutive whitespace in a strip, so the second visual space is represented by U+2800. The collapsed state intentionally omits the words “used” and “Credits”; it uses compact units: the used value keeps 2 decimals, and the total is abbreviated with k/M/B and trailing zeros removed. The sheet shows the full values. The app caps strips at 24 runes, truncating overflow to 23 runes plus `…`.
 
-Tap the strip to open a bottom sheet with two metrics:
+Tap the strip to open a bottom sheet with three metrics:
 
 ```text
 Used Credits    1,000.88
 Total Credits   20,000
+Usage %         5.0%
 ```
 
 The interaction mirrors the built-in ActivityStrip → TrajectorySheet: a capsule, tap to open a sheet, drag down or tap outside to close.
@@ -30,8 +31,9 @@ The interaction mirrors the built-in ActivityStrip → TrajectorySheet: a capsul
 ## Features
 
 - Queries the personal Token Plan usage with an Alibaba Cloud RAM AccessKey: ACS3-HMAC-SHA256 signing → short-lived CLI token → personal usage endpoint.
-- Collapsed strip order: `百炼 percentage used/total`; expanded sheet shows only used and total Credits.
+- Collapsed strip order: `百炼 percentage used/total`; the expanded panel shows used Credits, total Credits, and the usage percentage at the top and the AccessKey settings below. Plugin details, the conversation Plugins tab, and All features share this one panel.
 - Shared 5-minute timer; immediate refresh on `turn.completed` with cache epoch invalidation.
+- One unified **Bailian Plan** panel shows usage and the AccessKey settings; plugin details, the conversation Plugins tab, and All features use the same name.
 - Coalesces concurrent requests inside one epoch; the sheet can reuse a 60-second strip cache within the same epoch.
 - Handles timeouts, hung response bodies, response size limits, redirects, late responses from an older epoch, and permission/auth failures.
 - No third-party npm runtime dependencies; Node.js built-ins only.
@@ -65,9 +67,27 @@ Restart the engine from the app’s “引擎” page after changing `lib/`; man
 dsh plugin --profile web remove dsh-go-bailian-plan
 ```
 
+## Configure the AccessKey in the app
+
+After updating to 0.3.6, restart the engine once. The plugin exposes a single panel named **Bailian Plan**. It appears under that name in all three entry points:
+
+- plugin details
+- the conversation’s Plugins tab
+- All features
+
+Tapping the strip opens the same panel. The top shows used Credits, total Credits, and the usage percentage; the lower part holds **AccessKey ID**, **AccessKey Secret**, and **Save AccessKey**.
+
+1. Enter the Alibaba Cloud RAM AccessKey ID and Secret (not a Bailian model `sk-sp-...` API key).
+2. Tap **Save AccessKey**. The plugin first runs a real usage query with the new pair; only after it succeeds does it write the pair to the DSH credential store. The action returns an empty form and status only, never the typed values.
+3. Status shows **Saved** and whether each field is configured. Every conversation shares the pair, and the strip refreshes immediately.
+
+The inputs have no password mode, so values are visible while typing; the plugin never writes them back into panel data or the chat. Only long-lived RAM AccessKeys are supported; temporary STS credentials have no input fields, so configure all three values in `$DSH_HOME/.credentials.yaml`. Clear removes the ID, Secret, and optional Security Token from the local credential store, but environment variables may still take effect.
+
+This panel does not depend on the App’s generated settings page and needs no App file changes; restarting the engine once after updating to 0.3.6 is still required to load the new plugin code.
+
 ## Credentials and permissions
 
-**No real AccessKey is stored in this repository, the tests, or CI.** At runtime the plugin reads these references from the DSH credential store, falling back to same-named environment variables only when the service is absent:
+**No real AccessKey is stored in this repository, the tests, or CI.** The plugin reads these references from the DSH credential store, falling back to same-named environment variables only when the service is absent. The first two are the ones the panel’s AccessKey area writes:
 
 ```text
 ALIBABA_CLOUD_ACCESS_KEY_ID
@@ -76,13 +96,14 @@ ALIBABA_CLOUD_ACCESS_KEY_SECRET
 ALIBABA_CLOUD_SECURITY_TOKEN
 ```
 
-Keep the real values in `$DSH_HOME/.credentials.yaml` under `refs:`; that file is outside the plugin directory. Tests and examples only use placeholder values such as `TEST-AK`, `TEST-SK`, and `<your-...>`. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md).
+Real values stay on this machine in `refs:` in `$DSH_HOME/.credentials.yaml` (the panel writes there on your behalf). That file is outside the plugin directory. Tests and examples only use placeholders such as `TEST-AK`, `TEST-SK`, and `<your-...>`. See [docs/CREDENTIALS.md](docs/CREDENTIALS.md).
 
 Use a dedicated RAM user and grant `AliyunTokenPlanReadOnlyAccess`, `AliyunBSSReadOnlyAccess`, the Model Studio “Subscribe Plan” read permission, and a custom policy allowing `modelstudio:GenerateCLIAccessToken`. The last one is easy to miss: every refresh exchanges the AccessKey for a temporary CLI token, and omitting it returns 403. See the [Token Plan permissions guide](https://help.aliyun.com/zh/model-studio/token-plan-permissions-and-usage) and the included [Alibaba Cloud AccessKey guide](docs/reference/阿里云AccessKey配置指南.md) (the original document uses the dsh-cost-meter UI as an example; its RAM permissions and troubleshooting apply here). The AccessKey is an Alibaba Cloud RAM AccessKey, not a model `sk-sp-...` API key.
 
 ## Refresh and caching
 
 - One shared 5-minute timer for all subscribed strips and sheets.
+- A save that updates one of the three relevant credentials emits `credentials/reference-updated`; it increments the epoch, clears the cache, and refreshes active feeds.
 - `turn.completed` is handled only for `backend=dsh`; it increments the epoch, makes old cache entries ineligible as fresh values, and notifies active feeds.
 - Concurrent loads in the same epoch share one in-flight request; results from an older epoch are discarded.
 - The strip’s first load is forced; the sheet’s first load may reuse a same-epoch cache entry up to 60 seconds old.
@@ -130,7 +151,7 @@ npm test
 node "$DSH_HOME/skills/dsh-go-plugin/kit/bin/check.mjs" . --load --lang zh
 ```
 
-`npm test` is fully offline and uses mock fetch: signing requests, timeouts (including a hung response body), redirects, response size limits, the 5-minute timer, concurrent first loads, cache reuse, turn-end refresh, error messages, and idempotent stop. If the dsh-go plugin test host is available locally, an integration section runs as well; otherwise only the offline part runs. See [docs/TESTING.md](docs/TESTING.md).
+`npm test` is fully offline and uses mock fetch: signing requests, the unified panel (save/verify/clear), timeouts (including a hung response body), redirects, response size limits, the 5-minute timer, concurrent first loads, cache reuse, turn-end refresh, error messages, and idempotent stop. If the dsh-go plugin test host is available locally, an integration section runs as well; otherwise only the offline part runs. See [docs/TESTING.md](docs/TESTING.md).
 
 GitHub Actions runs `npm test` on Node 24.
 
@@ -140,7 +161,7 @@ GitHub Actions runs `npm test` on Node 24.
 - Redirects are refused; response bodies are read with a byte cap and a timeout that covers header and body.
 - AccessKeys, temporary tokens, and raw upstream error bodies are never written to logs, cache, or view data.
 - Node.js built-ins only; no third-party npm runtime dependencies.
-- Before uploading or publishing, exclude `$DSH_HOME/.credentials.yaml`, `.env` files, session logs, diagnostics bundles, and chat exports—they may contain a key that was pasted earlier.
+- Before uploading or publishing, exclude `$DSH_HOME/.credentials.yaml`, `$DSH_HOME/profiles/*/cordis.patch.yml`, `.env` files, session logs, diagnostics bundles, and chat exports—they may contain a key that was pasted earlier.
 
 See [SECURITY.md](SECURITY.md).
 
